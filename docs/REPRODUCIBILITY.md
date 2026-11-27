@@ -103,3 +103,27 @@ Public: implementation, configurations, frozen IDs/hashes, compact question-leve
 Compact exports preserve the hashes of original local artifacts. Their availability does not mean every large original file is included in Git. Restorers and the frozen source/configurations support the full inference route. Git commit identity, code snapshots and recorded runtime settings should accompany any later reproduction or revised experiment.
 
 The versioned artifact builder requires a clean committed working tree and an already built wheel. `venv/bin/python scripts/build_release_bundle.py` checks public evidence/PDF identities, archives only tracked source material and creates checksums under the ignored local release directory. It excludes private notes, raw/processed data and weights. See [the handoff](HUMAN_HANDOFF.md) for rights-holder and submission decisions that remain outside the local run.
+
+## November 28 cluster-retrieval extension
+
+The extension uses the existing frozen development/evaluation inputs and bounded corpus indexes, with a separate configuration and [receipt](research_report/evidence/cluster_retrieval_20261128.json). Run from the repository root:
+
+```bash
+venv/bin/python scripts/review_milp_scalability.py \
+  docs/research_report/evidence/milp_paired_scalability_20261128.json --verify
+venv/bin/python scripts/benchmark_cluster_retrieval.py --verify \
+  docs/research_report/evidence/cluster_retrieval_20261128.json
+```
+
+The first command matches and summarizes the frozen MILP prediction records. The second reconstructs the new tables and paired intervals from recorded per-question scores. It does not regenerate text or independently regrade predictions. The compact receipt does not include raw dataset text, model weights, prompts or generated answers.
+
+A fresh pilot run requires the laptop CUDA environment, the pinned MiniLM and Qwen 1.5B snapshots and the bounded FAISS corpus indexes under `.cache/corpus_hotpotqa` and `.cache/corpus_musique`. Restore the original splits first. The index-only command below builds both local indexes without writing candidate files or changing the published manifest. The runner checks the corpus and data identities against that manifest. Use a fresh local output directory to preserve recorded runs:
+
+```bash
+venv/bin/python scripts/prepare_corpus_experiment.py --index-only
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=4 \
+  venv/bin/python scripts/benchmark_cluster_retrieval.py \
+  --output results/cluster_retrieval_repeat
+```
+
+The runner builds and restores each cluster artifact, then warms embeddings and compares the four routes serially with a rotated order. It records offline setup separately from retrieval and solver timing. Absolute timings and counts of time-limited MILP solutions can vary with machine load. The frozen research core and archived quantum reproductions stay on their original source fingerprint. See the [extension guide](journey/EXTENSION.md) for the separate presentation and [the protocol](EXPERIMENT_PROTOCOL.md#november-28-cluster-routing-pilot) for the experiment boundaries.

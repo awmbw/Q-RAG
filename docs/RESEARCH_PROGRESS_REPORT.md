@@ -1,6 +1,6 @@
 # Quantum RAG research progress and mathematical formulation
 
-**Version 1.4 working edition | Updated November 12 2026**
+**Version 1.5 working edition | Updated November 28 2026**
 
 The research implementation now includes token-safe retrieval, persistent caches/indexes, classical constrained selection, entity-link features, sparsification, actual QAOA simulation, downstream answer evaluation, bounded corpus experiments and a separate local demonstration service. The definitive evaluation and all declared controls are complete, and their 53,230 records pass the final artifact audit. The manuscript and release package report unfavorable findings as well as measured resource changes.
 
@@ -31,6 +31,7 @@ The implemented flow is supplied or commonly retrieved candidates → token-safe
 | G frozen evaluation | Complete | 18 primary conditions and six separately scoped control runs; 53,230 records audited and public statistics reconstructed |
 | H manuscript and demonstration | Complete within local scope | Numerical manuscript, 13-page visually checked PDF, real-model API/container checks, persistence and batch profiling; browser review remains unavailable |
 | I submission package | Local artifact prepared; external actions remain | Versioned source/wheel/PDF/checksum package, reproduction guides and claim map; scientific review, rights, authorship, venue formatting and submission remain external |
+| November 28 retrieval extension | Implemented and evaluated as a separate pilot | Cluster routing, optional passage-network expansion, paired MILP scaling analysis and 400 measured records; quality-preserving speedup remains unestablished |
 
 Implementation status does not establish scientific superiority or publication acceptance. Earlier exploratory document-recall comparisons used classical optimization and unequal selection sizes; their figures are not directly comparable to the controlled answer evaluation. The following initial derivation and three-question result are historical; later phase sections describe their extensions.
 
@@ -561,3 +562,47 @@ The website contains the complete selected source documents inside a reference r
 The interactive examples explain relevance/redundancy/evidence terms, binary-product linearization, QUBO-to-Ising equality, penalty-induced dense interactions, global and relative phase, sparsification error and feasible-sampling coverage. Each is labelled illustrative and computes locally. The results explorer instead reads saved analyses exactly, with common chart axes, method counts, failed-answer accounting, successful-only token summaries, completed-circuit resource denominators and paired confidence intervals. Main and prepared QAOA conditions remain separate. No animation invokes a model or quantum job, and no toy result is presented as a scientific observation.
 
 The [build guide](journey/README.md) explains the public allowlist, deterministic compiler, local math/font assets and source hashes. Generated content is distributed in the Python package and container. The [verification receipt](research_report/evidence/journey_20261112.json) records executed checks and the unchanged scientific source fingerprint. Functional DOM/numerical checks, cold-engine HTTP checks and packaging checks are separate from actual browser rendering. The browser connection failed before navigation, so desktop/mobile visual inspection remains unverified. No new held-out inference, physical quantum execution, evidence-guidance improvement or quantum advantage is claimed by this revision.
+
+## November 28 extension — clustered retrieval and MILP scaling
+
+This extension addresses two distinct questions. The first concerns the cost of proving that a selected set minimizes the existing objective. The second concerns whether earlier retrieval work can help new questions find enough evidence in a smaller search. The original 24-run audit and manuscript tables remain the frozen core study. The [separate walkthrough](journey/EXTENSION.md) covers the extension and marks it independently of the original chapters.
+
+### MILP objective and its growth
+
+Full MILP minimizes `−relevance + 0.2 × redundancy − 0.2 × complementarity` under a count or token constraint. The two rewards encourage larger relevance and complementarity and the penalty discourages repetition. It optimizes one combined quantity. For n passages the dense model has up to `n(n−1)/2` auxiliary pair variables and three linking rows per nonzero coefficient, in addition to the passage decisions and budget rows. At 25, 50 and 100 candidates the possible pairs number 300, 1,225 and 4,950. These counts specify model size. The solver's search time also depends on the instance. See the [full derivation](TECHNICAL_FOUNDATIONS.md#cluster-routing-passage-networks-and-milp-scaling).
+
+### Matched MILP scalability reanalysis
+
+The original 25-candidate experiments had more questions than the 50- and 100-candidate experiments. The [reanalysis](../scripts/review_milp_scalability.py) matches the intersection of question IDs for full MILP, independently for each dataset. The six saved prediction files provide 30 matching IDs per dataset. The fixed count is five and the solver time limit remains one second. Selection times include model construction around the solver, which can take total elapsed time above one second.
+
+| Dataset | Candidates | Feasible / 30 | Certified / 30 | Median selection (ms) | p95 selection (ms) | Median reported relative gap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HotpotQA | 25 | 30 | 30 | 191 | 506 | 0.0% |
+| HotpotQA | 50 | 30 | 16 | 957 | 1,010 | 0.0% |
+| HotpotQA | 100 | 30 | 12 | 1,018 | 1,030 | 2.3% |
+| MuSiQue | 25 | 30 | 30 | 415 | 818 | 0.0% |
+| MuSiQue | 50 | 30 | 2 | 1,007 | 1,011 | 7.5% |
+| MuSiQue | 100 | 30 | 1 | 1,018 | 1,034 | 8.8% |
+
+This measures a practical certification limit for the frozen workloads under the fixed time cap. At the largest size the solver still returned a feasible group on every tested question. The gap describes the unresolved difference between the group and the solver's bound. The study does not estimate unlimited-time scaling or generalize to open-domain corpora. [Exact values, IDs and source hashes](research_report/evidence/milp_paired_scalability_20261128.json)
+
+### Paired pilot on cluster retrieval
+
+The [extension](../src/qrag_extensions/cluster_retrieval.py) fits 12 question centroids per dataset on 100 frozen development questions. Training retrieves top-15 sources from the existing bounded index and keeps up to 80 IDs per cluster by rank-weighted votes. The new query ranks the centroids by cosine similarity. It uses the best cluster above 0.4 similarity or falls back to hybrid. The optional passage network starts from five reranked seeds, downweights higher-degree entity nodes, and adds at most 25 neighbors before reranking. The request's candidate cap then limits the documents passed to the existing optimizer. Routing diagnostics report cluster identity, query and cluster signatures, shortlist reuse or fallback, and graph additions. This path reuses candidate IDs and regenerates the answer for the current question.
+
+The [frozen configuration](../configs/extensions/cluster_retrieval_v1.json) specifies 50 distinct evaluation questions per dataset and four paired conditions, for **400 evaluations and zero execution failures**. These IDs are from the same evaluation split used in the original study, exclude fitting questions, and do not increase the original distinct question count. All conditions use the same five-passage constraint, one-second full MILP, deterministic ID ordering of selected passages and pinned Qwen 1.5B on the laptop GPU. Corpus sizes are 5,941 HotpotQA and 8,582 MuSiQue source passages. Corpus labels are accessed exclusively for scoring. Timings are warm, with cluster fit, network construction and embedding prewarming measured or performed separately. Requests run serially and condition order rotates. The compact receipt records paired per-question scores and when identical contexts for the same question reused generation.
+
+| Dataset | Retrieval | Median retrieval (ms) | Median before generation (ms) | Candidate support recall | Answer F1 | Certified MILP | Shortlist routes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HotpotQA | Hybrid 50 | 25.0 | 427 | 94.0% | 0.3464 | 33/50 | — |
+| HotpotQA | Hybrid 25 | 24.4 | 128 | 91.0% | 0.3311 | 50/50 | — |
+| HotpotQA | Cluster 25 | 21.8 | 129 | 67.0% | 0.2814 | 50/50 | 14/50 |
+| HotpotQA | Cluster + graph 25 | 22.3 | 201 | 67.0% | 0.2700 | 50/50 | 14/50 |
+| MuSiQue | Hybrid 50 | 40.8 | 1,107 | 74.7% | 0.1407 | 6/50 | — |
+| MuSiQue | Hybrid 25 | 42.4 | 462 | 64.8% | 0.1481 | 49/50 | — |
+| MuSiQue | Cluster 25 | 15.5 | 433 | 37.3% | 0.1281 | 50/50 | 25/50 |
+| MuSiQue | Cluster + graph 25 | 15.9 | 399 | 39.5% | 0.1281 | 49/50 | 25/50 |
+
+Hybrid 25 greatly reduced median time before generation relative to Hybrid 50 and improved certification on these paired questions, while it retained less annotated evidence in the pool. Comparing Cluster + graph 25 with Hybrid 25 isolates the choice of how to build the pool at a common cap. The F1 differences were **−0.0611** on HotpotQA (95% paired interval **[−0.1280, −0.0100]**) and **−0.0200** on MuSiQue (**[−0.0600, 0.0000]**). Graph additions reached the final pool for 13 HotpotQA and 24 MuSiQue questions. They slightly restored MuSiQue candidate evidence recall compared with cluster alone, with no observed F1 gain. On HotpotQA the graph condition increased median pre-generation time relative to ordinary Hybrid 25. The smaller median retrieval time by itself does not establish an end-to-end improvement.
+
+The observed support loss motivates keeping hybrid as the service default. Cluster and graph retrieval are explicit alternatives. More work is needed to measure behavior on repeated intents, judge the useful links independently, test confidence beyond centroid similarity and quantify a quality-preserving speedup on a larger sample. The pilot uses an already bounded benchmark corpus, one generator, 100 fitting queries per dataset and one graph configuration. Its intervals are exploratory paired comparisons. [Compact receipt and provenance](research_report/evidence/cluster_retrieval_20261128.json)

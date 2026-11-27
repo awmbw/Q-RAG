@@ -10,6 +10,8 @@ The [technical companion](docs/TECHNICAL_FOUNDATIONS.md) explains concepts, deri
 
 ## Start here
 
+The optional November 28 [retrieval and MILP extension](docs/journey/EXTENSION.md) adds question-cluster shortlists and passage-network expansion. Open the separate local walkthrough at `/journey/extension` for the measured tradeoffs and matched MILP scaling results.
+
 The website now includes a complete **project journey** at `/journey`: ten connected chapters, the historical baseline and phases A–I, interactive mathematical examples, saved-result comparisons, the full manuscript and an in-site reference library. Follow the guided flow or expand the full derivations. The existing live comparison laboratory remains at `/`. Reading the journey does not load models or start inference. See the [journey build guide](docs/journey/README.md).
 
 From the repository root, using the existing laptop environment:

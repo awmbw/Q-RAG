@@ -135,6 +135,10 @@ class ServiceTests(unittest.TestCase):
                 page = client.get("/journey")
                 self.assertEqual(page.status_code, 200)
                 self.assertIn("Follow the research", page.text)
+                self.assertIn('href="/journey/extension"', page.text)
+                extension = client.get("/journey/extension")
+                self.assertEqual(extension.status_code, 200)
+                self.assertIn("Two questions about MILP", extension.text)
                 self.assertIn("/journey", client.get("/").text)
                 bundle = client.get("/assets/journey/content.json").json()
                 self.assertEqual(len(bundle["chapters"]), 10)
@@ -147,6 +151,9 @@ class ServiceTests(unittest.TestCase):
                     "journey/katex.min.css",
                     "journey/fonts/KaTeX_Main-Regular.woff2",
                     "journey/figures/architecture.png",
+                    "cluster-extension.css",
+                    "cluster-extension.js",
+                    "cluster-extension-results.json",
                 ):
                     self.assertEqual(
                         client.get("/assets/" + asset).status_code, 200, asset
@@ -155,6 +162,37 @@ class ServiceTests(unittest.TestCase):
                 self.assertFalse(engine.ready)
                 self.assertIsNone(engine.model)
                 self.assertEqual(client.get("/metrics").json()["jobs_by_status"], {})
+
+    def test_cluster_job_and_corpus_query_validate_inputs(self):
+        from fastapi.testclient import TestClient
+
+        from qrag_service.app import create_app
+
+        with TemporaryDirectory() as directory:
+            with TestClient(
+                create_app(FakeEngine(), Path(directory) / "jobs.sqlite")
+            ) as client:
+                bad = {"corpus": "demo", "questions": [" "], "clusters": 2}
+                self.assertEqual(client.post("/clusters", json=bad).status_code, 422)
+                trained = client.post(
+                    "/clusters", json={**bad, "questions": ["Where was Maya born?"]}
+                )
+                self.assertEqual(trained.status_code, 202)
+                self.assertEqual(
+                    self.wait(client, trained.json()["id"])["status"], "completed"
+                )
+                request = {
+                    "corpus": "demo",
+                    "question": "Where was Maya born?",
+                    "retrieval": "cluster_graph",
+                }
+                self.assertEqual(
+                    client.post(
+                        "/query", json={**request, "cluster_threshold": 1.1}
+                    ).status_code,
+                    422,
+                )
+                self.assertEqual(client.post("/query", json=request).status_code, 202)
 
     def test_timeout_is_recorded(self):
         from fastapi.testclient import TestClient

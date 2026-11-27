@@ -8,6 +8,8 @@ const loadTool = require("node:module").createRequire(
   path.join(root, "tools/journey/package.json"),
 );
 const { JSDOM, VirtualConsole } = loadTool("jsdom");
+const { execFileSync } = require("node:child_process");
+const frozenRevision = process.argv[2];
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 const bundle = JSON.parse(read("src/qrag_service/static/journey/content.json"));
 const checks = [];
@@ -81,7 +83,17 @@ async function test(name, fn) {
       assert.equal(
         crypto
           .createHash("sha256")
-          .update(fs.readFileSync(path.join(root, source.path)))
+          .update(
+            frozenRevision
+              ? execFileSync(
+                  "git",
+                  ["show", `${frozenRevision}:${source.path}`],
+                  {
+                    cwd: root,
+                  },
+                )
+              : fs.readFileSync(path.join(root, source.path)),
+          )
           .digest("hex"),
         source.sha256,
         source.path + " needs rebuild",

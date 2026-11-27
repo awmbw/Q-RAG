@@ -1,6 +1,6 @@
 # Technical foundations and implementation notes
 
-**Version 1.4 working edition | Updated November 12 2026**
+**Version 1.5 working edition | Updated November 28 2026**
 
 This companion explains the mathematics, ML concepts and engineering decisions behind the implemented research pipeline. It connects definitions to source functions, derives equations and provides numerical examples. [Research progress](RESEARCH_PROGRESS_REPORT.md) contains the experimental account; [Development sequence](DEVELOPMENT_SEQUENCE.md) records implementation order and decisions.
 
@@ -10,6 +10,7 @@ The implemented pipeline now includes token-safe chunking, embedding and graph c
 
 **Contents**
 
+- [November 28 extension: cluster routing, passage networks and MILP scaling](#cluster-routing-passage-networks-and-milp-scaling)
 - [System and evidence](#the-system-and-the-problem-it-solves)
 - [Data contracts and labels](#data-contracts-and-label-isolation)
 - [Tokens embeddings and transformers](#tokens-embeddings-and-transformer-representations)
@@ -1049,3 +1050,31 @@ Charts use the saved JSON tables rather than toy outputs. Answer F1 uses a share
 An explicit allowlist defines what may enter the browser bundle. The compiler renders Markdown with raw HTML disabled, renders trusted math at build time, rewrites public reference links to the in-site reader, and packages local figures, fonts and licenses. SHA-256 hashes identify the exact source bytes; a hash proves identity, not scientific truth. The manifest also identifies editorial/compiler/tool-lock inputs. CI rebuilds and checks for differences so stale documentation cannot silently remain in a supposedly current bundle.
 
 The browser reads one local content bundle and manipulates its own DOM. It inserts search queries and artifact JSON as text. It does not need a model or Node runtime. Guided/deep modes expose the same information at different initial expansion levels. Automatic visual motion respects reduced-motion settings. Numerical tests check the equations, DOM checks check events, HTTP tests check cold-engine asset serving, and wheel inspection checks packaging. None substitutes for real-browser painting or independent scientific evaluation. The [journey guide](journey/README.md) and [verification receipt](research_report/evidence/journey_20261112.json) separate these layers.
+
+## Cluster routing, passage networks and MILP scaling
+
+### What MILP minimizes and what growing a pool changes
+
+For passage choices `xᵢ` in `{0,1}`, define relevance `R=Σᵢ rᵢxᵢ`, redundancy `D=Σᵢ<ⱼ max(0,Sᵢⱼ)xᵢxⱼ`, and complementarity `C=Σᵢ<ⱼ Cᵢⱼxᵢxⱼ`. Full MILP minimizes `−R + 0.2D − 0.2C`. Increasing R or C makes the group more attractive, while increasing D makes it less attractive. Maximizing the negative of this score gives the equivalent maximization problem. These terms trade off inside one objective. The count constraint is `Σᵢ xᵢ=5` in the corpus experiments. In the separate token condition the cost of the selected sources is bounded instead. Answer F1 is measured later using labels and remains outside the objective.
+
+For each nonzero pair coefficient, a continuous helper y replaces `xᵢxⱼ`. Its bounds and the three linking inequalities described in the main MILP derivation force the product when the two original variables are binary. With n candidates and m nonzero pairs, the implemented model has n binary variables, m continuous helpers, and `3m+1` constraint rows for the fixed count. Extra budget rows apply when requested. The largest m is `n(n−1)/2`. With 25 and 100 candidates the respective maxima are 300 and 4,950. The size of the model and the time to solve it are different quantities. Solver time depends on the coefficients, constraints, search order and how tight the solver's lower bound is. Even with exactly five chosen, the count of possible groups grows from 53,130 at n=25 to 75,287,520 at n=100. MILP can rule out groups without examining each one individually. [MILP implementation](../src/qrag/optimization.py)
+
+For a minimization, a valid selection with energy −3.0 proves that the best energy is at most −3.0. A solver lower bound of −3.3 tells us the best energy is at least −3.3. The unknown optimum lies in `[−3.3, −3.0]`, so the absolute gap is at most 0.3. Relative gap expresses that separation on the solver's relative scale. A time-limited solution may be useful. It loses a claim of proven optimality if the bounds are still apart. The paired audit holds question IDs fixed across corpus sizes and reports how often full MILP certifies solutions under the same one-second cap. [Paired scalability evidence](research_report/evidence/milp_paired_scalability_20261128.json)
+
+### Question clusters and signatures
+
+We use a shared indexed corpus. Fit on development question text and corpus sources, keeping answer and support annotations separate. Represent each question by a unit MiniLM embedding `u`. The router starts with one deterministic question vector and adds distant seeds. During fitting, assign each question to the closest unit centroid by dot product, average the assigned vectors, and normalize each mean back to unit length. This is spherical k-means. The implementation bounds iterations and merges effectively identical directions. For a centroid `c=(1,0)` and `u=(0.8,0.6)`, similarity is 0.8. If another centroid is `(0,1)`, its 0.6 ranks lower. The pilot uses a minimum route similarity of 0.4. Similarity is a geometric score and does not measure the probability of finding the needed evidence.
+
+Every development question votes for its hybrid top 15 passages with weight `1/r` at rank r. For example, a passage ranked second for one cluster member and fourth for another receives `1/2+1/4=0.75`. Sort by total votes and keep up to 80 IDs per cluster. Faraway questions revert to full hybrid search. So do queries whose shortlisted and deduplicated pool cannot fill the request. In the baseline route the full index and BM25 score the corpus. In the cluster route the existing index vectors are looked up only for shortlist passages, dense passage scores take the maximum chunk score, and BM25 retains corpus statistics while scoring only those positions. The two local ranks are fused for the exact incoming question.
+
+The semantic query representation is the unit embedding used for matching. The API's `query_signature` is a separate SHA-256 fingerprint of the exact text and embedding recipe. Each cluster has a local ID and a `cluster_signature` over its centroid and ordered candidate IDs. The serialized artifact also identifies its training inputs and corpus. An atomic write replaces it only after a complete fit, and loading checks its checksum, corpus identity, candidate IDs and vector dimension. This enables reuse of **candidate IDs** after a restart. Selection, question-dependent graph features and generation are recalculated for the new question.
+
+### Passage network and query-dependent expansion
+
+The passage network uses document-title matches and extracted name spans. It stores an inverted list from each shared name to the passages containing it. This is a bipartite graph with passage nodes and entity nodes. An entity of degree d connects to d passages. The stored postings avoid explicitly creating all `d(d−1)/2` passage edges for that entity. The current policy only uses `2≤d≤32`, limiting broad, ambiguous hubs. This realizes local network analysis through shared entities, node degree and one-hop neighborhood exploration. It does not warrant verified factual relations.
+
+For the five locally best-ranked passages, a seed at rank r contributes `1/[r(d−1)]` to every new neighbor sharing an eligible entity of degree d. A rank-1 seed on an entity occurring twice contributes 1 to its other endpoint. A rank-2 seed on an entity occurring in five passages contributes 1/8 to each eligible neighbor. More bridges can add weight. The 25 best new candidates enter the same query-specific hybrid reranking. The final candidate cap is enforced after expansion. The subsequent complementarity score uses the existing per-question evidence graph. The search network adds candidates, whereas the complementarity calculation supplies coefficients for selecting from the returned pool. [Cluster and network implementation](../src/qrag_extensions/cluster_retrieval.py)
+
+### What the pilot measured
+
+The comparison keeps the same held-out IDs per dataset, five selected passages, shared full energy, Qwen 1.5B and a stable passage-ID ordering in the generator prompt. This local runner deliberately fixes prompt ordering across retrieval paths, while the historical corpus study has its own frozen ordering. The 25-versus-25 comparison isolates the routing policy under a common candidate limit. Hybrid 50 is a wider baseline used to distinguish the cost of pool size from the effect of candidate reuse. Offline fitting and graph construction are measured separately from warm retrieval. Median and p95 describe a typical query and the slow tail. MILP certification and relative gap check solver quality. Candidate and selected support recall identify where evidence is lost. Answer F1 checks the downstream effect. The paired interval resamples question IDs and remains exploratory with 50 per dataset. The strongest observed reduction was in warm retrieval on MuSiQue. The shortcut lost supporting evidence on both datasets. [Pilot results](RESEARCH_PROGRESS_REPORT.md#paired-pilot-on-cluster-retrieval)

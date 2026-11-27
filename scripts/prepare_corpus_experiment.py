@@ -1,5 +1,6 @@
 """Freeze bounded-corpus candidates independently of answer/support annotations."""
 
+import argparse
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -14,6 +15,13 @@ from qrag.retrieval import ChunkEncoder
 def main():
     from sentence_transformers import SentenceTransformer
 
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--index-only",
+        action="store_true",
+        help="Build or check both local FAISS indexes without writing frozen candidate files",
+    )
+    args = parser.parse_args()
     config = ExperimentConfig()
     model = SentenceTransformer(
         config.embedding_model,
@@ -41,6 +49,14 @@ def main():
         retriever = CorpusRetriever.build(
             directory, [d for q, _ in examples for d in q.documents], encoder
         )
+        if args.index_only:
+            print(
+                dataset,
+                retriever.manifest["documents"],
+                "indexed documents",
+                flush=True,
+            )
+            continue
         original = json.loads(input_paths[1].read_text())[:100]
         output = {size: [] for size in [25, 50, 100]}
         reports = []
@@ -83,7 +99,8 @@ def main():
             }
         manifest["datasets"][dataset] = entry
         print(dataset, retriever.manifest["documents"], "documents", flush=True)
-    write_json(Path("configs/splits/corpus_v1.json"), manifest)
+    if not args.index_only:
+        write_json(Path("configs/splits/corpus_v1.json"), manifest)
     encoder.cache.close()
 
 

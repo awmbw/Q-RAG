@@ -48,12 +48,28 @@ class IngestRequest(BaseModel):
         return self
 
 
+class ClusterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    corpus: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,40}$")
+    questions: list[str] = Field(min_length=1, max_length=200)
+    clusters: int = Field(default=12, ge=1, le=32, strict=True)
+
+    @model_validator(mode="after")
+    def validate_questions(self):
+        if any(not q.strip() or len(q) > 2000 for q in self.questions):
+            raise ValueError("Each question must contain 1–2,000 characters")
+        if sum(map(len, self.questions)) > 40000:
+            raise ValueError("Combined questions exceed 40,000 characters")
+        return self
+
+
 class QueryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     corpus: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,40}$")
     question: str = Field(min_length=1, max_length=2000)
     candidates: int = Field(default=20, ge=1, le=100, strict=True)
-    retrieval: Literal["dense", "bm25", "hybrid"] = "hybrid"
+    retrieval: Literal["dense", "bm25", "hybrid", "cluster", "cluster_graph"] = "hybrid"
+    cluster_threshold: float = Field(default=0.4, ge=0, le=1)
     methods: list[Literal["relevance", "milp", "mmr", "qaoa"]] = Field(
         default_factory=lambda: ["relevance", "milp"], min_length=1, max_length=4
     )

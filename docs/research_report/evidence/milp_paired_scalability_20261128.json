@@ -1,0 +1,139 @@
+{
+  "datasets": {
+    "hotpotqa": {
+      "common_question_ids": [
+        "5a710d155542994082a3e520",
+        "5a716c415542994082a3e827",
+        "5a729cc25542991f9a20c532",
+        "5a7587705542992db9473674",
+        "5a7caae75542996dd594b971",
+        "5a81e04455429903bc27b9f9",
+        "5a861fa75542994775f60706",
+        "5a88a8f4554299206df2b320",
+        "5a894bea55429946c8d6e910",
+        "5a8a03985542992e4fca84d6",
+        "5a8dd5f955429917b4a5bcc7",
+        "5a8f45ca5542997ba9cb320e",
+        "5ab30d1155429976abd1bc3d",
+        "5ab392ec55429969a97a817d",
+        "5ab5fcae554299110f2199ad",
+        "5aba549f554299232ef4a290",
+        "5abc19705542993a06baf86e",
+        "5abe9f7d5542997ec76fd331",
+        "5ac0d5cf554299294b219026",
+        "5ac2ffe7554299218029dbb3",
+        "5ac413ca5542997ea680c9e9",
+        "5ac44629554299194317395d",
+        "5adbd1d25542994650320bf6",
+        "5adf34955542993a75d26423",
+        "5adf72095542992d7e9f935d",
+        "5ae25d2b554299495565da46",
+        "5ae4a75a55429913cc2044bc",
+        "5ae4c96355429913cc204506",
+        "5ae7316e554299572ea5477e",
+        "5ae76d185542997ec2727641"
+      ],
+      "sizes": {
+        "100": {
+          "certified": 12,
+          "feasible": 30,
+          "gap_count": 30,
+          "median_reported_gap": 0.022765476062531258,
+          "median_selection_ms": 1017.7949324997826,
+          "p95_selection_ms": 1030.3051617006531,
+          "questions": 30
+        },
+        "25": {
+          "certified": 30,
+          "feasible": 30,
+          "gap_count": 30,
+          "median_reported_gap": 0.0,
+          "median_selection_ms": 190.5208734997359,
+          "p95_selection_ms": 506.08737500001536,
+          "questions": 30
+        },
+        "50": {
+          "certified": 16,
+          "feasible": 30,
+          "gap_count": 30,
+          "median_reported_gap": 0.0,
+          "median_selection_ms": 956.6368010000588,
+          "p95_selection_ms": 1010.1302361003945,
+          "questions": 30
+        }
+      }
+    },
+    "musique": {
+      "common_question_ids": [
+        "2hop__132954_533882",
+        "2hop__256553_617289",
+        "2hop__25797_25855",
+        "2hop__345_59409",
+        "2hop__496732_658428",
+        "2hop__632234_122868",
+        "2hop__71294_494136",
+        "2hop__71336_604644",
+        "2hop__71871_494136",
+        "2hop__806869_56873",
+        "2hop__85596_807969",
+        "2hop__91248_84207",
+        "3hop1__131820_59747_43101",
+        "3hop1__222497_309482_89834",
+        "3hop1__46571_87694_124169",
+        "3hop1__573244_339990_15538",
+        "3hop1__662618_339990_54675",
+        "3hop1__765565_326948_78782",
+        "3hop1__857_846_7701",
+        "3hop2__49541_140712_51068",
+        "4hop1__131611_32392_823060_610794",
+        "4hop1__158877_53706_795904_580996",
+        "4hop1__391525_49925_13759_736921",
+        "4hop1__668178_765799_282674_759393",
+        "4hop1__846600_153080_33897_81096",
+        "4hop1__88342_75218_128008_46748",
+        "4hop1__93316_53706_795904_580996",
+        "4hop3__160230_470287_345497_72134",
+        "4hop3__547073_88460_30152_20999",
+        "4hop3__827497_354093_254885_76356"
+      ],
+      "sizes": {
+        "100": {
+          "certified": 1,
+          "feasible": 30,
+          "gap_count": 30,
+          "median_reported_gap": 0.08839019450564245,
+          "median_selection_ms": 1018.3845345000009,
+          "p95_selection_ms": 1033.6885675990743,
+          "questions": 30
+        },
+        "25": {
+          "certified": 30,
+          "feasible": 30,
+          "gap_count": 30,
+          "median_reported_gap": 0.0,
+          "median_selection_ms": 415.18607350008097,
+          "p95_selection_ms": 817.5120760503883,
+          "questions": 30
+        },
+        "50": {
+          "certified": 2,
+          "feasible": 30,
+          "gap_count": 30,
+          "median_reported_gap": 0.0752526908864392,
+          "median_selection_ms": 1007.2017584989226,
+          "p95_selection_ms": 1010.9357458001796,
+          "questions": 30
+        }
+      }
+    }
+  },
+  "scope": "Paired reanalysis of existing full MILP records, one-second solver cap, five passages. No new inference or solve. Selection time includes construction overhead.",
+  "sources_sha256": {
+    "docs/research_report/evidence/final_hotpotqa_corpus100.jsonl.gz": "9543a490dea78269dae947cc53c0c22f38fd1094bcb0b4f5f6e68f22179ff9e7",
+    "docs/research_report/evidence/final_hotpotqa_corpus25.jsonl.gz": "e7ba3feb3e6765ef36f354f7d85ae11c85af354f3b48b69d0e88fc0d00556db1",
+    "docs/research_report/evidence/final_hotpotqa_corpus50.jsonl.gz": "562b8380f43f9426287bbad407d24b8475f77c43c1dbea76ea430be48ceb74bd",
+    "docs/research_report/evidence/final_musique_corpus100.jsonl.gz": "816920a97e422bd699006d281ba6c4f846cd35d77c7e9f8953780f6d4070a3fd",
+    "docs/research_report/evidence/final_musique_corpus25.jsonl.gz": "2d551b9052cf5728ffddd4c7c2ab21b483fb31b17e9020678ad9be325f3ba5f5",
+    "docs/research_report/evidence/final_musique_corpus50.jsonl.gz": "0118a0770369b3add5f7f162e12bdb850bcdb852885fb37fd0168f2838f6699e"
+  }
+}

@@ -20,7 +20,7 @@ Each result shows its actual answer, supplied sources, context tokens, selection
 
 The headline dataset/question/record counts describe the frozen research study. They are not live service counters. The hero diagram is labeled illustrative. No new evidence-guidance or quantum-advantage claim is introduced by the redesign.
 
-The current laptop demonstration remains at `http://127.0.0.1:8766/`. The redesigned container reuses the existing named state volume and read-only model mount. The stopped `qrag-release-demo-before-redesign` container is retained for rollback; do not run both containers against the same job database. Standard source/container installation below builds the current dashboard as part of the service.
+The current laptop demonstration remains at `http://127.0.0.1:8766/`. The November 28 container reuses the named state volume and read-only model mount. The stopped `qrag-release-demo-before-cluster-extension` container is retained for rollback. Use one container at a time with the shared job database. Standard source/container installation below builds the current dashboard as part of the service.
 
 ### Frontend behavior checks
 
@@ -115,3 +115,39 @@ Sources are untrusted text. The source-only prompt is a request to the model, no
 The integration script is [benchmark_service.py](../scripts/benchmark_service.py). It checks actual HTTP ingestion, repeated comparisons including simulated QAOA, cache reuse and corpus retrieval using fictional sources. Its five repeated requests provide a scoped p50/p95, not a production latency estimate. The separate untrusted-source diagnostic is one fixture, not a security benchmark.
 
 `QRAG_TRACE_CONSOLE=1` emits OpenTelemetry preparation/retrieval/embedding/graph/selection/generation spans into local logs. Structured completion records omit source text. Full job responses and the local SQLite database still contain answers and supplied sources, so use non-sensitive demonstration material. A functional HTTP check and a visual browser review are different checks; no visual review is claimed when no browser surface is available.
+
+## Cluster-based corpus queries
+
+The optional November 28 extension supports persistent shortlists for similar questions. The project journey offers a [separate walkthrough](journey/EXTENSION.md) with explanations and measured results. The existing laboratory still takes a supplied pool. Use the API documentation at `/docs` or the following requests for a corpus workflow.
+
+1. Submit documents to `POST /corpora`, using a corpus name and a `sources` list. Poll the returned `status_url` until ingestion completes.
+2. Submit development questions to `POST /clusters` for that corpus. A request can contain 1–200 questions and 1–32 requested groups. Near-identical question vectors may produce fewer distinct groups. Poll until the job completes.
+3. Submit `POST /query` using `retrieval` equal to `hybrid`, `cluster`, or `cluster_graph`. The last option adds graph neighbors before capping the pool. Poll to read the generated answers and routing metadata.
+
+```bash
+base=http://127.0.0.1:8766
+curl -sS "$base/corpora" -H 'Content-Type: application/json' -d '{
+  "corpus":"film_demo",
+  "sources":[
+    {"id":"film","title":"Film A","text":"Maya Rao directed Film A."},
+    {"id":"person","title":"Maya Rao","text":"Maya Rao was born in India."},
+    {"id":"garden","title":"Orchid Garden","text":"The garden grows orchids."}
+  ]
+}'
+```
+
+After that job completes, fit the clusters and poll its status too.
+
+```bash
+curl -sS "$base/clusters" -H 'Content-Type: application/json' -d '{
+  "corpus":"film_demo",
+  "questions":["Who directed Film A?","Where was Maya Rao born?","What grows in the orchid garden?"],
+  "clusters":2
+}'
+curl -sS "$base/query" -H 'Content-Type: application/json' -d '{
+  "corpus":"film_demo","question":"In which country was Maya Rao born?",
+  "retrieval":"cluster_graph","candidates":3,"k":3,"methods":["milp"]
+}'
+```
+
+The default `cluster_threshold` is 0.4. If the model has no cluster artifact, the match is weak, or the shortlist cannot meet the requested capacity, the response records the reason for using hybrid. A malformed or mismatched cluster artifact produces an explicit failure. The selected route reports cluster ID, its similarity and signature, shortlist size, graph additions and output candidates. Solver results include its lower bound and relative optimality gap when available. The model continues to generate from current selected sources. Cluster fitting and passage-network setup incur separate local work, and the network is built lazily for each corpus when graph expansion is first used after process start. Persistent cluster artifacts, just like inferred results and corpus content, live in the local service data volume.

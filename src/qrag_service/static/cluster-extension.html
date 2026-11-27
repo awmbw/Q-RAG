@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="The Q-RAG research extension on question clusters, passage networks, and MILP scaling."
+    />
+    <title>Q-RAG · Retrieval and MILP extension</title>
+    <link rel="stylesheet" href="/assets/dashboard.css" />
+    <link rel="stylesheet" href="/assets/cluster-extension.css" />
+    <script src="/assets/cluster-extension.js" defer></script>
+  </head>
+  <body class="extension-page">
+    <header class="extension-header">
+      <a href="/journey#chapter=foundations">Q-RAG · Back to Chapter 4</a>
+      <a href="/journey">Original journey</a>
+      <a href="/docs">API reference</a>
+    </header>
+    <main class="extension-content">
+      <div class="extension-hero">
+        <span class="extension-mark">◆ New research extension</span>
+        <h1>Find the evidence with less search.</h1>
+        <p>
+          Group similar questions, reuse promising sources, and follow passage
+          links to find missing evidence. Then use MILP to choose what the
+          answer model reads.
+        </p>
+      </div>
+      <nav class="extension-nav" aria-label="On this page">
+        <a href="#milp">Two MILP questions</a>
+        <a href="#routing">How retrieval works</a>
+        <a href="#measured">Measured results</a>
+        <a href="#present">What to present</a>
+      </nav>
+
+      <section id="milp">
+        <h2>Two questions about MILP</h2>
+        <h3>What gets minimized and maximized?</h3>
+        <p>
+          MILP minimizes one energy score. Relevant passages and potentially
+          complementary pairs lower it. Repeated information raises it. The full
+          study used
+          <strong>− relevance + 0.2 × redundancy − 0.2 × complementarity</strong
+          >. The budget fixes how much context we can select. Answer F1 is
+          measured after generation.
+        </p>
+        <h3>How does the selection scale?</h3>
+        <p>
+          Every candidate gives MILP a yes/no choice. Every nonzero pair score
+          adds a helper variable and three constraints. With
+          <var>n</var> candidates there are at most
+          <var>n</var>(<var>n</var>−1)/2 pairs. A solver can return a valid
+          group when it reaches its time limit. The bound it records tells us
+          how much better an unknown solution could be.
+        </p>
+        <div class="extension-example">
+          <label for="pool-size">Try a candidate count</label>
+          <input id="pool-size" type="range" min="5" max="100" value="25" />
+          <p id="pair-count" role="status" aria-live="polite">
+            25 candidates allow up to 300 pair variables and 900 pair
+            constraints.
+          </p>
+        </div>
+        <details>
+          <summary>Why can the helper variable be continuous?</summary>
+          <p>
+            For every nonzero pair score, add a helper y with 0 ≤ y ≤ 1, y ≤ xᵢ,
+            y ≤ xⱼ, and y ≥ xᵢ + xⱼ − 1. If either choice is zero, these rules
+            force y = 0. If both are one, they force y = 1. So y exactly
+            represents selecting the pair, with the integer decision carried by
+            the original passage variables.
+          </p>
+        </details>
+      </section>
+
+      <section id="routing">
+        <h2>How cluster and graph retrieval works</h2>
+        <ol class="extension-flow">
+          <li>
+            <strong>Fit clusters offline.</strong> Give development questions
+            embeddings and group them by cosine similarity. Each cluster has an
+            ID, a representative vector called a centroid, and a shortlist of
+            passages retrieved for its training questions.
+          </li>
+          <li>
+            <strong>Prioritize a cluster for the new question.</strong> Compare
+            its question embedding to the centroids. Route to the
+            highest-scoring cluster if it clears the threshold. The response
+            records the top three cluster IDs and the similarity of the chosen
+            cluster.
+          </li>
+          <li>
+            <strong>Optionally expand through the passage network.</strong>
+            Start from the five highest-ranked shortlist passages and look for
+            neighbors with shared names or titles. A rare shared name
+            contributes more than a common one, and very common names are
+            skipped. Add up to 25 neighbors and rank the combined set for the
+            exact question.
+          </li>
+          <li>
+            <strong>Limit the pool, then minimize.</strong> Take the requested
+            number of candidates. MILP or another existing selector chooses the
+            final contexts, and Qwen answers the current question. A weak match
+            or undersized shortlist triggers ordinary hybrid retrieval.
+          </li>
+        </ol>
+        <div class="extension-example">
+          <h3>Two questions can use the same sources</h3>
+          <label for="toy-question">Try a fictional question</label>
+          <select id="toy-question">
+            <option value="birth">Where was Film A’s director born?</option>
+            <option value="director">Who directed Film A?</option>
+          </select>
+          <label class="extension-check"
+            ><input id="toy-expand" type="checkbox" /> Follow the Maya Rao
+            link</label
+          >
+          <p id="toy-result" role="status" aria-live="polite"></p>
+          <p class="extension-note">
+            Illustrative example. All text here is local to the page.
+          </p>
+        </div>
+        <details>
+          <summary>Query signature, cluster signature, and graph score</summary>
+          <p>
+            The question vector drives matching. The API also records a query
+            signature, a hash of the exact question and embedding settings. A
+            cluster signature hashes its centroid and shortlist. Similar
+            questions can share a cluster ID while keeping distinct query
+            signatures. The stored cluster artifact is checked against its
+            corpus and a checksum before loading.
+          </p>
+          <p>
+            A passage pair can share one or more extracted names. For a seed at
+            rank r and a shared entity that appears in d passages, each eligible
+            neighbor gets 1/[r(d−1)] added to its score. Entities with degree
+            below 2 or above 32 are skipped. The network stores
+            entity-to-passage lists so graph expansion can visit a small
+            neighborhood directly.
+          </p>
+        </details>
+      </section>
+
+      <section id="measured">
+        <h2>What the experiments found</h2>
+        <h3>MILP on the same 30 questions at every size</h3>
+        <p>
+          This reanalysis uses the original saved answers and solver records.
+          All selections were valid. The table shows how many of 30 per dataset
+          were proved optimal under the one-second solve cap and the median
+          selection time.
+        </p>
+        <div class="extension-table" id="scaling-results" aria-live="polite">
+          <p>Loading recorded measurements…</p>
+        </div>
+        <h3>Does cluster reuse help retrieval?</h3>
+        <p>
+          The new pilot fitted on 100 development questions and tested 50
+          separate held-out questions per dataset. It compared hybrid pools of
+          25 and 50 to clustered pools of 25 with and without graph expansion.
+          Every method used five context passages, the same full MILP score and
+          Qwen 1.5B.
+        </p>
+        <label for="dataset">Dataset</label>
+        <select id="dataset">
+          <option value="hotpotqa">HotpotQA</option>
+          <option value="musique">MuSiQue</option>
+        </select>
+        <div class="extension-table" id="cluster-results" aria-live="polite">
+          <p>Loading recorded measurements…</p>
+        </div>
+        <p id="cluster-reading"></p>
+        <p>
+          <strong>What to take away.</strong> The shortcut was much faster at
+          retrieval on MuSiQue, while both datasets lost supporting evidence.
+          Graph expansion recovered some MuSiQue evidence without an observed F1
+          gain. Hybrid remains the default.
+        </p>
+        <details>
+          <summary>How to read the timings and confidence intervals</summary>
+          <p>
+            Retrieval time excludes model loading and the offline cluster and
+            network setup. Time before generation includes retrieval, feature
+            calculation and selection in this runner. The paired F1 interval
+            compares methods within each question. A narrow pool can speed up
+            the solver and still miss the evidence. Compare evidence recall
+            alongside F1 and time.
+          </p>
+        </details>
+      </section>
+
+      <section id="present">
+        <h2>What to present</h2>
+        <p>
+          Start with the original flow. Then explain how a new question can
+          reuse candidate passages from a similar group, how the graph can fetch
+          a missing bridge, and why a smaller candidate pool makes the MILP
+          model smaller. Use the two result tables to show how much was actually
+          saved and what happened to answer quality.
+        </p>
+        <p>
+          <strong>For a live run</strong>, ingest a corpus using
+          <code>POST /corpora</code>, fit clusters from example questions using
+          <code>POST /clusters</code>, and query it using
+          <code>POST /query</code> with <code>retrieval: "cluster"</code> or
+          <code>"cluster_graph"</code>. The ordinary laboratory still compares
+          methods over supplied text.
+          <a href="/docs">Open the live API reference</a>.
+        </p>
+        <a href="/journey#chapter=foundations">Return to Chapter 4</a>
+      </section>
+    </main>
+  </body>
+</html>

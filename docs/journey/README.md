@@ -1,5 +1,7 @@
 # Interactive project journey
 
+The November 28 [retrieval and MILP extension](EXTENSION.md) lives at `/journey/extension`. The original ten chapters and embedded reference collection are kept at the November 12 edition. The rest of this guide describes that edition. Rebuild it from the frozen revision listed in the extension guide. Validate it in the current tree by passing the original revision to `node scripts/check_journey.cjs`.
+
 Start the existing FastAPI service and open `/journey`. The live comparison laboratory remains at `/`; both pages share the current paper background, blue accents and locally served fonts. No hosted website account, external JavaScript service or model download is needed to read the journey. The local HTTP service must still be running; this is not a standalone `file://` page or an offline service worker.
 
 ## Reading sequence
@@ -31,20 +33,20 @@ The compiler reads only its allowlist. It does not recursively publish the repos
 
 Rendered reference links open the in-site reader; allowlisted JSON links open the evidence viewer. Source code links open GitHub. Three existing research figures are packaged locally. KaTeX mathematics uses local CSS/fonts and includes its upstream license. Markdown HTML is disabled, and user search queries and JSON values are inserted as text. No public multiuser security claim is made.
 
-## Rebuild and check
+## Check the current checkout
 
 Node is a development dependency only. The compiled website is shipped in the Python wheel and container; normal service startup does not run npm or render Markdown.
 
 ```bash
 npm ci --prefix tools/journey --ignore-scripts --no-audit --no-fund
-node scripts/build_journey.cjs
-node scripts/check_journey.cjs
+node scripts/check_journey.cjs 1a5371104874f5001e7c738a05a485a9cad2c2f3
+node scripts/check_cluster_extension.cjs
 NODE_PATH="$PWD/tools/journey/node_modules" node scripts/check_dashboard.cjs
 node --check src/qrag_service/static/journey.js
 venv/bin/python -m unittest discover -s tests -v
 ```
 
-Run these from the repository root. Rebuild after editing any allowlisted document, artifact, editorial source, compiler or tool lock. Commit the updated generated bundle and manifest together with their sources. CI rebuilds and rejects generated-file differences, then runs the journey and laboratory DOM checks. A clean rebuild is deterministic; no wall-clock timestamp is inserted into the content.
+Run these from the repository root. CI compares the original assets to the November 12 revision and checks the separate extension against its recorded results. To reconstruct the original content deterministically, run `node scripts/build_journey.cjs` from a separate checkout of the November 12 revision. The current extension reads its own bundled results and does not require rebuilding the original content.
 
 The journey checks verify source freshness, all chapter/phase paths, full-reference access, search and dialogs, failure recovery, all result conditions, the MILP truth table, Ising equality, global-phase invariance, the sparsification bound and sampling calculations. They use jsdom and do not paint CSS. The service test checks actual HTTP asset routes with a cold engine and proves that reading starts no model preparation or jobs.
 

@@ -17,7 +17,13 @@ from qrag.models import LocalModels
 from qrag.optimization import select_greedy, select_milp, select_top_k
 from qrag.quantum import solve_qaoa
 from qrag.retrieval import ChunkEncoder
-from qrag_service.schemas import CompareRequest, IngestRequest, QueryRequest
+from qrag_extensions.cluster_retrieval import ClusterRetriever
+from qrag_service.schemas import (
+    ClusterRequest,
+    CompareRequest,
+    IngestRequest,
+    QueryRequest,
+)
 
 TRACER = trace.get_tracer("qrag.service")
 
@@ -30,6 +36,7 @@ class Engine:
         self.encoder = None
         self.preparation = None
         self.corpora = {}
+        self.cluster_routers = {}
 
     def warmup(self):
         if self.ready:
@@ -66,6 +73,12 @@ class Engine:
             )
         self.ready = True
 
+    def corpus(self, name):
+        directory = self.cache_dir / "corpora" / name
+        if name not in self.corpora:
+            self.corpora[name] = CorpusRetriever(directory, self.encoder)
+        return self.corpora[name], directory / "question_clusters.json"
+
     def execute(self, request, job_id):
         started = perf_counter()
         self.warmup()
@@ -85,15 +98,55 @@ class Engine:
                 "manifest": corpus.manifest,
                 "wall_seconds": perf_counter() - started,
             }
+        if isinstance(request, ClusterRequest):
+            with TRACER.start_as_current_span("corpus.cluster.fit"):
+                corpus, artifact = self.corpus(request.corpus)
+                router = ClusterRetriever.build(
+                    corpus, request.questions, request.clusters
+                )
+                router.save(artifact)
+                self.cluster_routers[request.corpus] = router
+            return {
+                "job_id": job_id,
+                "corpus": request.corpus,
+                "training_questions": router.payload["training_questions"],
+                "cluster_ids": [
+                    cluster["cluster_id"] for cluster in router.payload["clusters"]
+                ],
+                "artifact_sha256": value_hash(router.payload),
+                "wall_seconds": perf_counter() - started,
+            }
         if isinstance(request, QueryRequest):
             with TRACER.start_as_current_span("corpus.retrieve"):
-                if request.corpus not in self.corpora:
-                    self.corpora[request.corpus] = CorpusRetriever(
-                        self.cache_dir / "corpora" / request.corpus, self.encoder
+                corpus, artifact = self.corpus(request.corpus)
+                if request.retrieval in {"cluster", "cluster_graph"}:
+                    if (
+                        request.corpus not in self.cluster_routers
+                        and artifact.is_file()
+                    ):
+                        self.cluster_routers[request.corpus] = ClusterRetriever.load(
+                            corpus, artifact
+                        )
+                    router = self.cluster_routers.get(request.corpus)
+                    if router is None:
+                        sources, retrieval = corpus.retrieve(
+                            request.question, request.candidates
+                        )
+                        retrieval.update(
+                            requested_mode=request.retrieval,
+                            fallback_reason="clusters_unavailable",
+                        )
+                    else:
+                        sources, retrieval = router.retrieve(
+                            request.question,
+                            request.candidates,
+                            expand=request.retrieval == "cluster_graph",
+                            threshold=request.cluster_threshold,
+                        )
+                else:
+                    sources, retrieval = corpus.retrieve(
+                        request.question, request.candidates, request.retrieval
                     )
-                sources, retrieval = self.corpora[request.corpus].retrieve(
-                    request.question, request.candidates, request.retrieval
-                )
             request = CompareRequest(
                 question=request.question,
                 sources=[
@@ -216,6 +269,8 @@ class Engine:
                         "full_energy": problem.energy(selection.indices),
                         "solver_status": selection.status,
                         "optimal": selection.optimal,
+                        "objective_lower_bound": selection.lower_bound,
+                        "relative_optimality_gap": selection.relative_gap,
                         "quantum_resources": resources or None,
                     }
                 )

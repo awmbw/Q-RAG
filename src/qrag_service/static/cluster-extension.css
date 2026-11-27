@@ -1,0 +1,156 @@
+.extension-page {
+  --extension: #165951;
+  --extension-tint: #e4f1ea;
+  font-size: 1.0625rem;
+}
+.extension-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  padding: 1rem max(1rem, calc((100vw - 68rem) / 2));
+  background: var(--extension-tint);
+  border-bottom: 1px solid #abc8b9;
+  font: 0.9rem/1.5 var(--mono);
+}
+.extension-header a:first-child {
+  margin-right: auto;
+  font-weight: 650;
+}
+.extension-content {
+  width: min(68rem, calc(100% - 2rem));
+  margin: auto;
+  padding: 3rem 0 4rem;
+}
+.extension-hero {
+  padding: 2rem clamp(1rem, 4vw, 3.5rem);
+  background: var(--extension-tint);
+  border: 1px solid #abc8b9;
+  border-left: 0.3rem solid var(--extension);
+}
+.extension-mark {
+  color: var(--extension);
+  font: 700 0.9rem/1.5 var(--mono);
+}
+.extension-hero h1 {
+  margin: 0.4rem 0;
+  font: 600 clamp(2.5rem, 6vw, 5rem) / 1.05 var(--serif);
+  letter-spacing: -0.035em;
+}
+.extension-hero p {
+  max-width: 43rem;
+  margin-bottom: 0;
+  font-size: 1.2rem;
+}
+.extension-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.4rem;
+  margin: 1.25rem 0;
+  color: var(--extension);
+  font: 0.9rem/1.5 var(--mono);
+}
+.extension-content section {
+  margin: 2.75rem 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: -4rem;
+}
+.extension-content h2 {
+  font: 600 clamp(1.85rem, 4vw, 2.8rem) / 1.2 var(--serif);
+  margin: 0 0 1.25rem;
+}
+.extension-content h3 {
+  font-size: 1.25rem;
+  margin: 1.5rem 0 0.45rem;
+}
+.extension-content p {
+  max-width: 50rem;
+}
+.extension-flow {
+  max-width: 54rem;
+  padding-left: 1.4rem;
+}
+.extension-flow li {
+  margin: 0.7rem 0;
+}
+.extension-flow li::marker {
+  color: var(--extension);
+  font-weight: 700;
+}
+.extension-example {
+  background: var(--extension-tint);
+  border: 1px solid #abc8b9;
+  padding: 1rem 1.2rem;
+  margin-block: 1rem;
+}
+.extension-example h3 {
+  margin-top: 0;
+}
+.extension-example input[type="range"] {
+  display: block;
+  width: min(100%, 30rem);
+  accent-color: var(--extension);
+}
+.extension-example p {
+  margin-bottom: 0;
+}
+.extension-page select {
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.3rem 0.55rem;
+  border: 1px solid #527a70;
+  max-width: 100%;
+}
+.extension-check {
+  display: block;
+  margin-top: 0.65rem;
+}
+.extension-page input[type="checkbox"] {
+  accent-color: var(--extension);
+}
+.extension-note {
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+.extension-content details {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--line);
+  margin: 1rem 0;
+}
+.extension-content summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.extension-table {
+  overflow-x: auto;
+  margin: 0.8rem 0;
+}
+.extension-table table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  background: var(--paper);
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+}
+.extension-table td,
+.extension-table th {
+  padding: 0.45rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.extension-table thead {
+  background: var(--extension-tint);
+  color: var(--extension);
+}
+.extension-table caption {
+  text-align: left;
+  margin: 0.4rem 0;
+  font-weight: 650;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

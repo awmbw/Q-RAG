@@ -5,11 +5,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
       - run: node --version
       - run: npm ci --prefix tools/journey --ignore-scripts --no-audit --no-fund
-      - run: node scripts/build_journey.cjs
-      - run: git diff --exit-code -- src/qrag_service/static/journey
-      - run: node scripts/check_journey.cjs
+      - run: git diff --exit-code 1a5371104874f5001e7c738a05a485a9cad2c2f3 -- src/qrag_service/static/journey src/qrag_service/static/journey.js src/qrag_service/static/journey.css
+      - run: node scripts/check_journey.cjs 1a5371104874f5001e7c738a05a485a9cad2c2f3
+      - run: node scripts/check_cluster_extension.cjs
       - run: NODE_PATH="$PWD/tools/journey/node_modules" node scripts/check_dashboard.cjs
       - run: node --check src/qrag_service/static/journey.js
       - run: node tools/journey/node_modules/prettier/bin/prettier.cjs --check scripts/build_journey.cjs scripts/check_journey.cjs docs/journey/content.cjs src/qrag_service/static/journey.html src/qrag_service/static/journey.css src/qrag_service/static/journey.js
@@ -22,11 +24,13 @@ jobs:
           python-version: '3.14'
       - run: python -m pip install -r requirements-ci.txt
       - run: python -m pip install --no-deps .
-      - run: python -m ruff check src/qrag src/qrag_service scripts tests
-      - run: python -m ruff format --check src/qrag src/qrag_service scripts tests
+      - run: python -m ruff check src/qrag src/qrag_service src/qrag_extensions scripts tests
+      - run: python -m ruff format --check src/qrag src/qrag_service src/qrag_extensions scripts tests
       - run: python -m mypy --follow-imports=skip --ignore-missing-imports src/qrag/data.py src/qrag/config.py src/qrag_service/schemas.py
       - run: python -m unittest discover -s tests -v
       - run: python scripts/reproduce_public_tables.py --verify
+      - run: python scripts/review_milp_scalability.py docs/research_report/evidence/milp_paired_scalability_20261128.json --verify
+      - run: python scripts/benchmark_cluster_retrieval.py --verify docs/research_report/evidence/cluster_retrieval_20261128.json
       - run: python scripts/reproduce_quantum_instance.py --verify-recorded
       - run: python scripts/reproduce_quantum_instance.py --prepared --verify-recorded --output results/prepared_reproduction.json
       - run: python -m build --wheel

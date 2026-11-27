@@ -1,0 +1,22 @@
+{
+  "scope": "Exploratory paired comparison on the first 50 frozen evaluation questions per dataset. Fit on development questions only. The bounded index includes benchmark sources and answers/support labels are used only in evaluation.",
+  "datasets": ["hotpotqa", "musique"],
+  "development_questions": 100,
+  "evaluation_questions": 50,
+  "clusters": 12,
+  "training_retrieval_depth": 15,
+  "cluster_shortlist": 80,
+  "route_threshold": 0.4,
+  "milp_seconds": 1.0,
+  "k": 5,
+  "alpha": 1.0,
+  "beta": 0.2,
+  "gamma": 0.2,
+  "seed": 20261128,
+  "conditions": {
+    "hybrid50": 50,
+    "hybrid25": 25,
+    "cluster25": 25,
+    "cluster_graph25": 25
+  }
+}

@@ -9,7 +9,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from qrag_service.jobs import Jobs, QueueFull
-from qrag_service.schemas import CompareRequest, IngestRequest, QueryRequest
+from qrag_service.schemas import (
+    ClusterRequest,
+    CompareRequest,
+    IngestRequest,
+    QueryRequest,
+)
 
 
 def configure_tracing():
@@ -65,6 +70,10 @@ def create_app(engine=None, database: Path | None = None, capacity=4):
     def project_journey():
         return FileResponse(Path(__file__).parent / "static" / "journey.html")
 
+    @application.get("/journey/extension")
+    def project_extension():
+        return FileResponse(Path(__file__).parent / "static" / "cluster-extension.html")
+
     @application.get("/health")
     def health():
         return {
@@ -110,6 +119,10 @@ def create_app(engine=None, database: Path | None = None, capacity=4):
 
     @application.post("/corpora", status_code=202)
     def ingest(request: IngestRequest):
+        return enqueue(request)
+
+    @application.post("/clusters", status_code=202)
+    def fit_clusters(request: ClusterRequest):
         return enqueue(request)
 
     @application.post("/query", status_code=202)
